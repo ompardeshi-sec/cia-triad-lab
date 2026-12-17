@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}</style>
+<title>CIA Triad Lab</title>
+<meta name="claude:search" content="An interactive Cybersecurity Essentials project on the CIA triad. Encrypt a message with AES-GCM, detect tampering with SHA-256, simulate a DDoS attack on a server, and take a short quiz. Styled like a terminal lab notebook.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: single-column lab notebook, three experiments then a quiz */
+:root{--bg:#f2f6f5;--panel:#fff;--fg:#102a2b;--muted:#506768;--line:#cfdcda;--accent:#006d77;--on:#fff;--ok:#1f7a3d;--bad:#b3261e;
+--sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1516;--panel:#132223;--fg:#dcebea;--muted:#93acac;--line:#294041;--accent:#4fc3c8;--on:#052122;--ok:#5ccb7f;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1516;--panel:#132223;--fg:#dcebea;--muted:#93acac;--line:#294041;--accent:#4fc3c8;--on:#052122;--ok:#5ccb7f;--bad:#ff8a80;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 56px}
+main{max-width:680px;margin:auto;display:flex;flex-direction:column;gap:40px}
+h1,h2{font-family:var(--mono);line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,7vw,42px)}h2{font-size:21px}
+p{margin:0}.eyebrow{font:12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.muted{color:var(--muted)}
+header{display:flex;flex-direction:column;gap:14px}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+section{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line);padding-top:24px}
+.lab{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px}
+label{font:12px var(--mono);color:var(--muted);display:flex;flex-direction:column;gap:6px}
+textarea,input{font:15px var(--mono);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;width:100%;box-sizing:border-box}
+textarea{resize:vertical;min-height:74px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 14px var(--sans);padding:10px 16px;min-height:42px;border-radius:4px;border:1px solid var(--accent);background:var(--accent);color:var(--on);cursor:pointer}
+button.alt{background:transparent;color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.out{font:13px/1.5 var(--mono);overflow-wrap:anywhere;background:var(--bg);border-left:3px solid var(--line);padding:10px;white-space:pre-wrap}
+.out.ok{border-color:var(--ok);color:var(--ok)}.out.bad{border-color:var(--bad);color:var(--bad)}
+.meter{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:12%;background:var(--ok);transition:width .4s}
+.q{display:flex;flex-direction:column;gap:8px}.q b{font-weight:600}
+.q button{text-align:left;font-weight:500;background:transparent;color:var(--fg);border-color:var(--line)}
+.q button.ok{border-color:var(--ok);color:var(--ok)}.q button.bad{border-color:var(--bad);color:var(--bad)}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+<main>
+<header>
+ <p class="eyebrow">Cybersecurity Essentials · Project</p>
+ <h1>CIA Triad and Encryption Lab</h1>
+ <p style="font-family:var(--mono);font-size:14px">Made by: <b>Om Pardeshi</b></p>
+ <p>Every security control protects at least one of three things: <b>Confidentiality</b> (only the right people can read data), <b>Integrity</b> (nobody can change it unnoticed) and <b>Availability</b> (it works when needed). Try breaking each one below.</p>
+ <p class="muted">Example: in UPI, your PIN stays secret (C), ₹500 can't become ₹5,000 on the way (I), and the app works at 2 am (A).</p>
+</header>
+
+<section id="objectives">
+ <h2>Project objectives</h2>
+ <ul style="margin:0;padding-left:20px">
+  <li>Explain the CIA triad in simple language with real-life examples</li>
+  <li>Demonstrate confidentiality by encrypting and decrypting a message</li>
+  <li>Demonstrate integrity by detecting tampering through hashing</li>
+  <li>Demonstrate availability by simulating a DDoS attack and rate limiting</li>
+  <li>Test the learner's understanding with a short quiz</li>
+ </ul>
+</section>
+
+<section id="tech">
+ <h2>Technology used</h2>
+ <ul style="margin:0;padding-left:20px">
+  <li><b>HTML5</b> for the page structure</li>
+  <li><b>CSS3</b> for styling and the mobile-friendly layout</li>
+  <li><b>JavaScript</b> for interactivity, the DDoS simulation and the quiz</li>
+  <li><b>Web Crypto API</b> for running cryptography in the browser</li>
+  <li><b>AES-256-GCM</b> for encryption and decryption</li>
+  <li><b>PBKDF2</b> for deriving the key from a password</li>
+  <li><b>SHA-256</b> for hashing and integrity checks</li>
+ </ul>
+</section>
+
+<section id="c">
+ <p class="eyebrow">Experiment 1 · Confidentiality</p>
+ <h2>Encrypt a message</h2>
+ <p>This runs real AES-256-GCM in your browser. The key is derived from your password with PBKDF2. Encrypt, then try decrypting with a wrong password.</p>
+ <div class="lab">
+  <label>MESSAGE<textarea id="msg">Meet me in the Birla College library at 4 pm</textarea></label>
+  <label>PASSWORD<input id="pw" value="chai123" autocomplete="off"></label>
+  <div class="row"><button id="enc">Encrypt</button><button id="dec" class="alt">Decrypt</button></div>
+  <label>CIPHERTEXT<textarea id="ct" placeholder="Encrypted text appears here"></textarea></label>
+  <div class="out" id="cOut" role="status">Press Encrypt to start.</div>
+ </div>
+ <p class="muted">Used in: WhatsApp chats, HTTPS, net banking.</p>
+</section>
+
+<section id="i">
+ <p class="eyebrow">Experiment 2 · Integrity</p>
+ <h2>Catch a tampered message</h2>
+ <p>A SHA-256 hash is a fingerprint of data. Change one character and the fingerprint changes completely. Edit the received message and watch.</p>
+ <div class="lab">
+  <label>SENT<input id="sent" value="Transfer Rs 500 to Rahul"></label>
+  <div class="out" id="h1">…</div>
+  <label>RECEIVED (edit this)<input id="recv" value="Transfer Rs 500 to Rahul"></label>
+  <div class="out" id="h2">…</div>
+  <div class="row"><button id="tamper">Act as attacker</button><button id="restore" class="alt">Restore</button></div>
+  <div class="out" id="iOut" role="status">…</div>
+ </div>
+ <p class="muted">Used in: download checksums, digital signatures, digital forensics. If an attacker can also replace the hash, you need an HMAC or a signature.</p>
+</section>
+
+<section id="a">
+ <p class="eyebrow">Experiment 3 · Availability</p>
+ <h2>Take down a server</h2>
+ <p>This simulated server handles 1,000 requests per second. Increase the traffic like a DDoS attacker, then switch on rate limiting. No real traffic is sent.</p>
+ <div class="lab">
+  <label><span>INCOMING: <b id="rps"></b> requests/sec (120 are real users)</span><input type="range" id="load" min="120" max="10000" step="10" value="120"></label>
+  <div class="meter"><i id="bar"></i></div>
+  <label style="flex-direction:row;align-items:center"><input type="checkbox" id="limit" style="width:22px;height:22px"> Enable rate limiting (lets 200 suspicious requests/sec through)</label>
+  <div class="out" id="aOut" role="status"></div>
+ </div>
+ <p class="muted">Used in: Cloudflare, AWS Shield, load balancers, backups.</p>
+</section>
+
+<section id="quiz">
+ <p class="eyebrow">Test yourself</p>
+ <h2>Which one was broken?</h2>
+ <div id="qs" style="display:flex;flex-direction:column;gap:24px"></div>
+ <p id="score" role="status"><b>Score: 0 / 5</b></p>
+</section>
+
+<section>
+ <h2>Conclusion</h2>
+ <p>The three goals depend on each other and sometimes pull against each other. Strong encryption improves confidentiality, but losing the key destroys availability. Strict rate limiting protects availability, but can block real users. Good security means choosing the right balance for the system.</p>
+</section>
+<footer>Built as an educational project for Cybersecurity Essentials. Experiments 1 and 2 use the Web Crypto API and run entirely on your device. Experiment 3 is a simplified simulation.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),E=new TextEncoder;
+const show=(el,t,c)=>{el.textContent=t;el.className='out '+(c||'')};
+async function key(p,salt){const k=await crypto.subtle.importKey('raw',E.encode(p),'PBKDF2',false,['deriveKey']);
+return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+$('enc').onclick=async()=>{try{if(!$('pw').value)return show($('cOut'),'Enter a password first.','bad');
+const s=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key($('pw').value,s),E.encode($('msg').value)));
+let b='';[...s,...iv,...c].forEach(x=>b+=String.fromCharCode(x));$('ct').value=btoa(b);
+show($('cOut'),'Encrypted. Without the password this is unreadable. Now change the password and press Decrypt.','ok')}catch(e){show($('cOut'),'This browser blocked encryption. Open the page in Chrome or Safari.','bad')}};
+$('dec').onclick=async()=>{if(!$('ct').value)return show($('cOut'),'Encrypt a message first.','bad');
+try{const d=Uint8Array.from(atob($('ct').value),x=>x.charCodeAt(0));
+const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},await key($('pw').value,d.slice(0,16)),d.slice(28));
+show($('cOut'),'Decrypted: '+new TextDecoder().decode(p),'ok')}catch(e){show($('cOut'),'Access denied. The password is wrong or the ciphertext was modified.','bad')}};
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',E.encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+let n=0;async function check(){const me=++n,[a,b]=await Promise.all([sha($('sent').value),sha($('recv').value)]);if(me!==n)return;
+$('h1').textContent='SHA-256: '+a;$('h2').textContent='SHA-256: '+b;
+show($('iOut'),a===b?'Hashes match. Message is intact.':'Hashes do not match. Tampering detected.',a===b?'ok':'bad')}
+$('sent').oninput=$('recv').oninput=check;
+$('tamper').onclick=()=>{$('recv').value='Transfer Rs 50000 to Hacker';check()};
+$('restore').onclick=()=>{$('recv').value=$('sent').value;check()};check();
+function sim(){const t=+$('load').value,l=$('limit').checked,h=l?120+Math.min(t-120,200):t,u=h/1000;
+$('rps').textContent=t.toLocaleString('en-IN');
+$('bar').style.width=Math.min(u,1)*100+'%';$('bar').style.background=u>.8?'var(--bad)':'var(--ok)';
+const served=Math.round(Math.min(1,1000/h)*100);
+if(u>1)show($('aOut'),'Server overloaded. Only about '+served+'% of real users get a response.','bad');
+else if(u>.8)show($('aOut'),'Server is close to its limit. Pages are loading slowly.','bad');
+else show($('aOut'),l&&t>320?'Protected. '+(t-h).toLocaleString('en-IN')+' attack requests/sec blocked. Real users are unaffected.':'Server healthy. All users are being served.','ok')}
+$('load').oninput=$('limit').onchange=sim;sim();
+const Q=[["A student hacks the portal and changes his marks from 35 to 85.",1],["The exam result website crashes on result day.",2],["A company leaks customers' Aadhaar details.",0],["Ransomware locks all of a hospital's files so doctors can't open them.",2],["Someone reads your OTP from your phone notifications.",0]];
+let done=0,ok=0;Q.forEach(([q,c])=>{const d=document.createElement('div');d.className='q';d.innerHTML='<b></b>';d.firstChild.textContent=q;
+['Confidentiality','Integrity','Availability'].forEach((o,j)=>{const b=document.createElement('button');b.textContent=o;
+b.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;done++;if(j===c){ok++;b.className='ok';b.textContent+=' ✓ Correct'}else{b.className='bad';b.textContent+=' ✗';const r=d.children[c+1];r.className='ok';r.textContent+=' ✓ Correct answer'}
+$('score').firstChild.textContent='Score: '+ok+' / 5'};d.appendChild(b)});$('qs').appendChild(d)});
+</script>
+
+</html>
